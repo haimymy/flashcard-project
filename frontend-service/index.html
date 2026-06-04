@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlashDeck — Study Smarter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0C0F14;
+      --bg-card: #161A22;
+      --bg-card-hover: #1C2129;
+      --bg-input: #1E222B;
+      --accent: #5EEEA6;
+      --accent-dim: rgba(94, 238, 166, 0.12);
+      --accent-glow: rgba(94, 238, 166, 0.25);
+      --text-primary: #E8ECF1;
+      --text-secondary: #8B93A1;
+      --text-muted: #5A6170;
+      --danger: #F06868;
+      --danger-dim: rgba(240, 104, 104, 0.12);
+      --warning: #F0C868;
+      --warning-dim: rgba(240, 200, 104, 0.12);
+      --border: #252A33;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --transition: 0.2s ease;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      opacity: 0.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .app { position: relative; z-index: 1; }
+
+    .header {
+      padding: 28px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.6rem;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+
+    .logo span { color: var(--accent); }
+
+    .nav-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-card);
+      padding: 4px;
+      border-radius: var(--radius);
+    }
+
+    .nav-tab {
+      padding: 10px 24px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+
+    .nav-tab:hover { color: var(--text-primary); }
+
+    .nav-tab.active {
+      background: var(--accent);
+      color: var(--bg-primary);
+      font-weight: 600;
+    }
+
+    .main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+
+    .section-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.8rem;
+      letter-spacing: -0.01em;
+    }
+
+    .section-subtitle {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg-primary);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 24px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-ghost {
+      background: var(--accent-dim);
+      color: var(--accent);
+    }
+
+    .btn-ghost:hover { background: var(--accent-glow); }
+
+    .btn-warning {
+      background: var(--warning-dim);
+      color: var(--warning);
+    }
+
+    .btn-warning:hover { background: rgba(240, 200, 104, 0.2); }
+
+    .btn-danger {
+      background: var(--danger-dim);
+      color: var(--danger);
+    }
+
+    .btn-danger:hover { background: rgba(240, 104, 104, 0.2); }
+
+    .btn-sm {
+      padding: 8px 16px;
+      font-size: 0.82rem;
+    }
+
+    .deck-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    .deck-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      transition: all var(--transition);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .deck-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transition: transform 0.3s ease;
+    }
+
+    .deck-card:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .deck-card:hover::before { transform: scaleX(1); }
+
+    .deck-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.25rem;
+      margin-bottom: 8px;
+    }
+
+    .deck-meta {
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      margin-bottom: 20px;
+    }
+
+    .deck-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .cards-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .flashcard {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      transition: all var(--transition);
+    }
+
+    .flashcard:hover { border-color: var(--text-muted); }
+
+    .flashcard-question {
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--accent);
+      font-size: 0.95rem;
+    }
+
+    .flashcard-answer {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .modal-overlay.visible {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 36px;
+      width: 90%;
+      max-width: 560px;
+      max-height: 80vh;
+      overflow-y: auto;
+      transform: translateY(20px);
+      transition: transform 0.25s ease;
+    }
+
+    .modal-overlay.visible .modal { transform: translateY(0); }
+
+    .modal-title {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.4rem;
+      margin-bottom: 24px;
+    }
+
+    .form-group { margin-bottom: 20px; }
+
+    .form-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      transition: border-color var(--transition);
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .form-textarea { resize: vertical; min-height: 80px; }
+
+    .form-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: flex-end;
+      margin-top: 28px;
+    }
+
+    .card-entry {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-bottom: 12px;
+      position: relative;
+    }
+
+    .card-entry-remove {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.2rem;
+      transition: color var(--transition);
+    }
+
+    .card-entry-remove:hover { color: var(--danger); }
+
+    .quiz-container {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .quiz-progress {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 36px;
+    }
+
+    .quiz-dot {
+      height: 4px;
+      flex: 1;
+      border-radius: 2px;
+      background: var(--border);
+      transition: background 0.3s ease;
+    }
+
+    .quiz-dot.done { background: var(--accent); }
+    .quiz-dot.current { background: var(--accent-glow); }
+
+    .quiz-question-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px;
+      text-align: center;
+    }
+
+    .quiz-question-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 16px;
+    }
+
+    .quiz-question-text {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.5rem;
+      line-height: 1.4;
+      margin-bottom: 32px;
+    }
+
+    .quiz-answer-input {
+      width: 100%;
+      padding: 16px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text-primary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 1rem;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .quiz-answer-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .quiz-reveal {
+      background: var(--accent-dim);
+      border: 1px solid rgba(94, 238, 166, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 20px;
+      margin-top: 16px;
+    }
+
+    .quiz-reveal-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .quiz-score {
+      text-align: center;
+      padding: 60px 0;
+    }
+
+    .quiz-score-number {
+      font-family: 'DM Serif Display', serif;
+      font-size: 4rem;
+      color: var(--accent);
+    }
+
+    .quiz-score-label {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      margin-top: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      opacity: 0.5;
+    }
+
+    .empty-text {
+      font-size: 1.05rem;
+      margin-bottom: 24px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      right: 32px;
+      background: var(--bg-card);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius-sm);
+      padding: 14px 24px;
+      color: var(--accent);
+      font-weight: 500;
+      font-size: 0.9rem;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 200;
+    }
+
+    .toast.visible {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.error {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 24px;
+      transition: color var(--transition);
+    }
+
+    .back-btn:hover { color: var(--text-primary); }
+
+    .loading {
+      text-align: center;
+      padding: 60px;
+      color: var(--text-muted);
+    }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .fade-in {
+      animation: fadeIn 0.4s ease forwards;
+    }
+
+    @media (max-width: 640px) {
+      .header { padding: 20px; }
+      .main { padding: 24px 20px; }
+      .deck-grid { grid-template-columns: 1fr; }
+      .section-header { flex-direction: column; align-items: flex-start; gap: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="logo">Flash<span>Deck</span></div>
+      <nav class="nav-tabs">
+        <button class="nav-tab active" onclick="showView('decks')">Decks</button>
+        <button class="nav-tab" onclick="showView('quiz-select')">Quiz</button>
+      </nav>
+    </header>
+
+    <main class="main" id="app-content"></main>
+  </div>
+
+  <!-- Create / Edit Deck Modal -->
+  <div class="modal-overlay" id="deck-modal">
+    <div class="modal">
+      <h2 class="modal-title" id="modal-title">Create New Deck</h2>
+      <div class="form-group">
+        <label class="form-label">Deck Name</label>
+        <input class="form-input" id="deck-name-input" placeholder="e.g. JavaScript Fundamentals">
+      </div>
+      <div id="cards-container">
+        <label class="form-label">Cards</label>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="addCardEntry()" style="margin-top: 4px;">+ Add Card</button>
+      <div class="form-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="modal-submit" onclick="submitDeck()">Create Deck</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ──────────────────────────────────────────────
+    // Configuration
+    // ──────────────────────────────────────────────
+    const API_BASE = window.location.origin;
+
+    // ──────────────────────────────────────────────
+    // State
+    // ──────────────────────────────────────────────
+    let decks = [];
+    let currentView = 'decks';
+    let currentQuiz = null;
+    let quizIndex = 0;
+    let quizAnswered = false;
+    let selectedDeckId = null;
+    let quizDeck = null;
+    let editingDeckId = null;
+    let cardCount = 0;
+
+    // ──────────────────────────────────────────────
+    // API Calls
+    // ──────────────────────────────────────────────
+    async function fetchDecks() {
+      const res = await fetch(`${API_BASE}/decks`);
+      if (!res.ok) throw new Error('Failed to fetch decks');
+      return res.json();
+    }
+
+    async function createDeckAPI(name, cards) {
+      const res = await fetch(`${API_BASE}/decks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, cards }),
+      });
+      if (!res.ok) throw new Error('Failed to create deck');
+      return res.json();
+    }
+
+    async function updateDeckAPI(id, name, cards) {
+      const res = await fetch(`${API_BASE}/decks/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, cards }),
+      });
+      if (!res.ok) throw new Error('Failed to update deck');
+      return res.json();
+    }
+
+    async function deleteDeckAPI(id) {
+      const res = await fetch(`${API_BASE}/decks/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete deck');
+    }
+
+    async function generateQuizAPI(deckId) {
+      const res = await fetch(`${API_BASE}/quiz/generate/${deckId}`, { method: 'POST' });
+      if (!res.ok) throw new Error('Failed to generate quiz');
+      return res.json();
+    }
+
+    // ──────────────────────────────────────────────
+    // Views
+    // ──────────────────────────────────────────────
+    async function showView(view) {
+      currentView = view;
+      document.querySelectorAll('.nav-tab').forEach((t, i) => {
+        t.classList.toggle('active', (i === 0 && (view === 'decks' || view === 'deck-detail')) || (i === 1 && view.startsWith('quiz')));
+      });
+
+      const content = document.getElementById('app-content');
+
+      if (view === 'decks') {
+        content.innerHTML = '<div class="loading"><div class="spinner"></div>Loading decks...</div>';
+        try {
+          decks = await fetchDecks();
+          renderDecks();
+        } catch (e) {
+          content.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠</div><div class="empty-text">Could not load decks. Is the API running?</div></div>';
+        }
+      } else if (view === 'deck-detail') {
+        renderDeckDetail();
+      } else if (view === 'quiz-select') {
+        renderQuizSelect();
+      } else if (view === 'quiz-play') {
+        renderQuizQuestion();
+      } else if (view === 'quiz-done') {
+        renderQuizDone();
+      }
+    }
+
+    // ──────────────────────────────────────────────
+    // Deck List
+    // ──────────────────────────────────────────────
+    function renderDecks() {
+      const content = document.getElementById('app-content');
+      if (decks.length === 0) {
+        content.innerHTML = `
+          <div class="section-header">
+            <div>
+              <h1 class="section-title">Your Decks</h1>
+              <p class="section-subtitle">Create flashcard decks and start studying</p>
+            </div>
+            <button class="btn btn-primary" onclick="openCreateModal()">+ New Deck</button>
+          </div>
+          <div class="empty-state fade-in">
+            <div class="empty-icon">📚</div>
+            <div class="empty-text">No decks yet. Create your first one!</div>
+            <button class="btn btn-primary" onclick="openCreateModal()">+ Create Deck</button>
+          </div>`;
+        return;
+      }
+
+      const deckCards = decks.map((d, i) => `
+        <div class="deck-card fade-in" style="animation-delay: ${i * 0.06}s" onclick="viewDeck(${d.id})">
+          <h3 class="deck-name">${escapeHTML(d.name)}</h3>
+          <p class="deck-meta">${(d.cards || []).length} card${(d.cards || []).length !== 1 ? 's' : ''}</p>
+          <div class="deck-actions">
+            <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation(); startQuiz(${d.id})">▶ Quiz</button>
+            <button class="btn btn-warning btn-sm" onclick="event.stopPropagation(); openEditModal(${d.id})">✎ Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteDeck(${d.id})">✕ Delete</button>
+          </div>
+        </div>`).join('');
+
+      content.innerHTML = `
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">Your Decks</h1>
+            <p class="section-subtitle">${decks.length} deck${decks.length !== 1 ? 's' : ''} · ${decks.reduce((sum, d) => sum + (d.cards || []).length, 0)} total cards</p>
+          </div>
+          <button class="btn btn-primary" onclick="openCreateModal()">+ New Deck</button>
+        </div>
+        <div class="deck-grid">${deckCards}</div>`;
+    }
+
+    // ──────────────────────────────────────────────
+    // Deck Detail
+    // ──────────────────────────────────────────────
+    function viewDeck(id) {
+      selectedDeckId = id;
+      showView('deck-detail');
+    }
+
+    function renderDeckDetail() {
+      const deck = decks.find(d => d.id === selectedDeckId);
+      if (!deck) return showView('decks');
+
+      const cards = (deck.cards || []).map((c, i) => `
+        <div class="flashcard fade-in" style="animation-delay: ${i * 0.05}s">
+          <div class="flashcard-question">Q: ${escapeHTML(c.question)}</div>
+          <div class="flashcard-answer">A: ${escapeHTML(c.answer)}</div>
+        </div>`).join('');
+
+      const content = document.getElementById('app-content');
+      content.innerHTML = `
+        <button class="back-btn" onclick="showView('decks')">← Back to decks</button>
+        <div class="section-header">
+          <div>
+            <h1 class="section-title">${escapeHTML(deck.name)}</h1>
+            <p class="section-subtitle">${(deck.cards || []).length} cards</p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-warning" onclick="openEditModal(${deck.id})">✎ Edit Deck</button>
+            <button class="btn btn-primary" onclick="startQuiz(${deck.id})">▶ Start Quiz</button>
+          </div>
+        </div>
+        <div class="cards-list">${cards.length ? cards : '<div class="empty-state"><div class="empty-text">No cards in this deck</div></div>'}</div>`;
+    }
+
+    // ──────────────────────────────────────────────
+    // Quiz Select
+    // ──────────────────────────────────────────────
+    async function renderQuizSelect() {
+      const content = document.getElementById('app-content');
+      content.innerHTML = '<div class="loading"><div class="spinner"></div>Loading decks...</div>';
+      try {
+        decks = await fetchDecks();
+      } catch (e) {
+        content.innerHTML = '<div class="empty-state"><div class="empty-icon">⚠</div><div class="empty-text">Could not load decks.</div></div>';
+        return;
+      }
+
+      if (decks.length === 0) {
+        content.innerHTML = `
+          <div class="section-header"><div><h1 class="section-title">Quiz Mode</h1><p class="section-subtitle">Create some decks first to start quizzing</p></div></div>
+          <div class="empty-state fade-in"><div class="empty-icon">🎯</div><div class="empty-text">No decks available for quizzing</div></div>`;
+        return;
+      }
+
+      const deckCards = decks.filter(d => (d.cards || []).length > 0).map((d, i) => `
+        <div class="deck-card fade-in" style="animation-delay: ${i * 0.06}s" onclick="startQuiz(${d.id})">
+          <h3 class="deck-name">${escapeHTML(d.name)}</h3>
+          <p class="deck-meta">${(d.cards || []).length} questions</p>
+          <div class="deck-actions">
+            <button class="btn btn-primary btn-sm">▶ Start Quiz</button>
+          </div>
+        </div>`).join('');
+
+      content.innerHTML = `
+        <div class="section-header"><div><h1 class="section-title">Quiz Mode</h1><p class="section-subtitle">Choose a deck to test your knowledge</p></div></div>
+        <div class="deck-grid">${deckCards || '<div class="empty-state"><div class="empty-text">No decks with cards available</div></div>'}</div>`;
+    }
+
+    // ──────────────────────────────────────────────
+    // Quiz Play
+    // ──────────────────────────────────────────────
+    async function startQuiz(deckId) {
+      const content = document.getElementById('app-content');
+      content.innerHTML = '<div class="loading"><div class="spinner"></div>Generating quiz...</div>';
+      try {
+        currentQuiz = await generateQuizAPI(deckId);
+        quizDeck = decks.find(d => d.id === deckId);
+        quizIndex = 0;
+        quizAnswered = false;
+        showView('quiz-play');
+      } catch (e) {
+        showToast('Failed to generate quiz', true);
+        showView('decks');
+      }
+    }
+
+    function renderQuizQuestion() {
+      if (!currentQuiz || quizIndex >= currentQuiz.questions.length) {
+        return showView('quiz-done');
+      }
+
+      const q = currentQuiz.questions[quizIndex];
+      const total = currentQuiz.questions.length;
+
+      const dots = currentQuiz.questions.map((_, i) =>
+        `<div class="quiz-dot ${i < quizIndex ? 'done' : i === quizIndex ? 'current' : ''}"></div>`
+      ).join('');
+
+      const content = document.getElementById('app-content');
+      content.innerHTML = `
+        <div class="quiz-container fade-in">
+          <button class="back-btn" onclick="showView('decks')">← Exit quiz</button>
+          <div class="quiz-progress">${dots}</div>
+          <div class="quiz-question-card">
+            <div class="quiz-question-label">Question ${quizIndex + 1} of ${total}</div>
+            <div class="quiz-question-text">${escapeHTML(q.question)}</div>
+            <input class="quiz-answer-input" id="quiz-answer" placeholder="Type your answer..." onkeydown="if(event.key==='Enter') checkAnswer()">
+            <div>
+              <button class="btn btn-primary" onclick="checkAnswer()">Check Answer</button>
+            </div>
+            <div id="quiz-reveal" style="display: none;"></div>
+          </div>
+        </div>`;
+
+      document.getElementById('quiz-answer').focus();
+    }
+
+    function checkAnswer() {
+      if (quizAnswered) return nextQuestion();
+
+      const card = quizDeck ? (quizDeck.cards || [])[quizIndex] : null;
+      const answer = card ? card.answer : 'N/A';
+
+      const reveal = document.getElementById('quiz-reveal');
+      reveal.style.display = 'block';
+      reveal.innerHTML = `
+        <div class="quiz-reveal fade-in">
+          <div class="quiz-reveal-label">Correct Answer</div>
+          <div>${escapeHTML(answer)}</div>
+        </div>`;
+
+      const btn = document.querySelector('.quiz-question-card .btn-primary');
+      btn.textContent = quizIndex < currentQuiz.questions.length - 1 ? 'Next Question →' : 'See Results';
+      quizAnswered = true;
+    }
+
+    function nextQuestion() {
+      quizIndex++;
+      quizAnswered = false;
+      if (quizIndex >= currentQuiz.questions.length) {
+        showView('quiz-done');
+      } else {
+        renderQuizQuestion();
+      }
+    }
+
+    function renderQuizDone() {
+      const total = currentQuiz ? currentQuiz.questions.length : 0;
+      const content = document.getElementById('app-content');
+      content.innerHTML = `
+        <div class="quiz-container fade-in">
+          <div class="quiz-score">
+            <div class="quiz-score-number">${total}/${total}</div>
+            <div class="quiz-score-label">Questions completed</div>
+            <div style="margin-top: 32px; display: flex; gap: 12px; justify-content: center;">
+              <button class="btn btn-ghost" onclick="showView('decks')">Back to Decks</button>
+              <button class="btn btn-primary" onclick="showView('quiz-select')">Quiz Again</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    // ──────────────────────────────────────────────
+    // Modal: Create / Edit
+    // ──────────────────────────────────────────────
+    function openCreateModal() {
+      editingDeckId = null;
+      document.getElementById('modal-title').textContent = 'Create New Deck';
+      document.getElementById('modal-submit').textContent = 'Create Deck';
+      document.getElementById('deck-name-input').value = '';
+      document.getElementById('cards-container').innerHTML = '<label class="form-label">Cards</label>';
+      cardCount = 0;
+      addCardEntry();
+      addCardEntry();
+      document.getElementById('deck-modal').classList.add('visible');
+    }
+
+    function openEditModal(id) {
+      const deck = decks.find(d => d.id === id);
+      if (!deck) return;
+
+      editingDeckId = id;
+      document.getElementById('modal-title').textContent = 'Edit Deck';
+      document.getElementById('modal-submit').textContent = 'Save Changes';
+      document.getElementById('deck-name-input').value = deck.name;
+      document.getElementById('cards-container').innerHTML = '<label class="form-label">Cards</label>';
+      cardCount = 0;
+
+      (deck.cards || []).forEach(card => {
+        addCardEntry(card.question, card.answer);
+      });
+
+      if ((deck.cards || []).length === 0) {
+        addCardEntry();
+      }
+
+      document.getElementById('deck-modal').classList.add('visible');
+    }
+
+    function closeModal() {
+      document.getElementById('deck-modal').classList.remove('visible');
+      editingDeckId = null;
+    }
+
+    function addCardEntry(question = '', answer = '') {
+      const id = cardCount++;
+      const container = document.getElementById('cards-container');
+      const entry = document.createElement('div');
+      entry.className = 'card-entry';
+      entry.id = `card-entry-${id}`;
+      entry.innerHTML = `
+        <button class="card-entry-remove" onclick="this.parentElement.remove()">×</button>
+        <div class="form-group" style="margin-bottom: 10px;">
+          <input class="form-input card-q" placeholder="Question" value="${escapeHTML(question)}">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <input class="form-input card-a" placeholder="Answer" value="${escapeHTML(answer)}">
+        </div>`;
+      container.appendChild(entry);
+    }
+
+    async function submitDeck() {
+      const name = document.getElementById('deck-name-input').value.trim();
+      if (!name) return showToast('Please enter a deck name', true);
+
+      const entries = document.querySelectorAll('.card-entry');
+      const cards = [];
+      entries.forEach(entry => {
+        const q = entry.querySelector('.card-q').value.trim();
+        const a = entry.querySelector('.card-a').value.trim();
+        if (q && a) cards.push({ question: q, answer: a });
+      });
+
+      try {
+        if (editingDeckId) {
+          await updateDeckAPI(editingDeckId, name, cards);
+          showToast('Deck updated!');
+        } else {
+          await createDeckAPI(name, cards);
+          showToast('Deck created!');
+        }
+        closeModal();
+        showView('decks');
+      } catch (e) {
+        showToast(editingDeckId ? 'Failed to update deck' : 'Failed to create deck', true);
+      }
+    }
+
+    // ──────────────────────────────────────────────
+    // Delete Deck
+    // ──────────────────────────────────────────────
+    async function deleteDeck(id) {
+      if (!confirm('Delete this deck?')) return;
+      try {
+        await deleteDeckAPI(id);
+        showToast('Deck deleted');
+        showView('decks');
+      } catch (e) {
+        showToast('Failed to delete deck', true);
+      }
+    }
+
+    // ──────────────────────────────────────────────
+    // Helpers
+    // ──────────────────────────────────────────────
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.textContent = str || '';
+      return div.innerHTML;
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = `toast visible ${isError ? 'error' : ''}`;
+      setTimeout(() => toast.className = 'toast', 3000);
+    }
+
+    // ──────────────────────────────────────────────
+    // Init
+    // ──────────────────────────────────────────────
+    showView('decks');
+  </script>
+</body>
+</html>

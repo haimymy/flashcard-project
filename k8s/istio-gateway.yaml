@@ -1,0 +1,49 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: flashcard-gateway
+spec:
+  selector:
+    istio: ingressgateway
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "flashcard.local"
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: flashcard-vs
+spec:
+  hosts:
+    - "flashcard.local"
+  gateways:
+    - flashcard-gateway
+  http:
+    - match:
+        - uri:
+            prefix: /decks
+      route:
+        - destination:
+            host: flashcard-service
+            port:
+              number: 80
+    - match:
+        - uri:
+            prefix: /quiz
+      route:
+        - destination:
+            host: quiz-service
+            port:
+              number: 80
+    - match:
+        - uri:
+            prefix: /
+      route:
+        - destination:
+            host: frontend-service
+            port:
+              number: 80
